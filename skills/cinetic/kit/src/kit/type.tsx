@@ -7,6 +7,7 @@
 //   <Odometer>  a number whose digits roll like a counter
 //   <Marker>    a highlight that sweeps behind a word
 import React from 'react';
+import { hasCursiveLetter } from './cursive';
 import { continueRender, delayRender, useCurrentFrame, useVideoConfig } from 'remotion';
 import { at, clamp, ease, mix, rand, springAt, springs, stagger, type Ease } from './motion';
 
@@ -73,9 +74,9 @@ export const mixColor = (a: string, b: string, p: number) => {
   return `rgb(${Math.round(A[0] + (B[0] - A[0]) * q)}, ${Math.round(A[1] + (B[1] - A[1]) * q)}, ${Math.round(A[2] + (B[2] - A[2]) * q)})`;
 };
 
-const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const norm = (w: string) => w.toLowerCase().replace(/[\u0640\u064b-\u065f\u0670\u200c\u200d]/gu, '').replace(/[^\p{L}\p{N}]/gu, '');
 /** The trailing punctuation of a word ("now." -> "."), which never takes an accent or born colour. */
-const punctTail = (w: string) => w.match(/[.,!?:;…]+$/)?.[0] ?? '';
+const punctTail = (w: string) => w.match(/[.,!?:;…؟؛،]+$/)?.[0] ?? '';
 
 export const Words: React.FC<WordsProps> = ({
   text,
@@ -207,17 +208,18 @@ export const Words: React.FC<WordsProps> = ({
   };
 
   return (
-    <div style={{ textAlign: align, width, whiteSpace: width ? 'normal' : 'nowrap', lineHeight: 1.04, ...style }}>
+    <div dir="auto" style={{ textAlign: align, width, whiteSpace: width ? 'normal' : 'nowrap', lineHeight: 1.04, unicodeBidi: 'plaintext', ...style }}>
       {lines.map((line, li) => {
         const words = line.split(' ');
+        const hasRtl = hasCursiveLetter(line);
         return (
-          <div key={li}>
+          <div key={li} dir="auto" style={hasRtl ? { letterSpacing: '0em', unicodeBidi: 'plaintext' } : undefined}>
             {by === 'line'
               ? unit(line, `l${li}`, accents.has(norm(line)))
               : words.map((w, wi) => {
                   const isAccent = accents.has(norm(w));
                   const space = wi < words.length - 1 ? ' ' : '';
-                  if (by === 'char') {
+                  if (by === 'char' && !hasCursiveLetter(w)) {
                     // the space sits outside the word's inline-block (a trailing space inside one is trimmed)
                     return (
                       <React.Fragment key={wi}>
